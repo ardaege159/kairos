@@ -15,6 +15,10 @@ on:
         required: true
         default: gunluk
 
+permissions:
+  contents: read
+  actions: write  # lets the keep-alive step re-enable this workflow
+
 concurrency:
   group: kairos-data
   cancel-in-progress: false
@@ -37,6 +41,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
+      # GitHub disables scheduled workflows after 60 days without repository activity;
+      # enabling the workflow on every run is meant to restart that countdown.
+      - name: Keep schedule enabled
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/data.yml/enable"
+
       - name: Which update
         id: pick
         run: |
